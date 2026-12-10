@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visualtft-linux"
+version = "0.1.0"
+description = "Native Linux IDE, compiler, virtual serial screen simulator, and downloader for Dacai VisualTFT projects"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Ba7nice" }]
+requires-python = ">=3.10"
+keywords = [
+    "visualtft",
+    "dacai",
+    "gzdc",
+    "hmi",
+    "serial-screen",
+    "embedded",
+    "linux",
+    "pyqt6",
+    "simulator",
+    "compiler",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Embedded Systems",
+    "Topic :: System :: Hardware",
+]
+dependencies = [
+    "PyQt6>=6.4",
+    "Pillow>=9.0",
+    "pyserial>=3.5",
+    "lxml>=4.9",
+]
+
+[project.urls]
+Homepage = "https://github.com/Ba7nice/visualtft-linux"
+Repository = "https://github.com/Ba7nice/visualtft-linux"
+Issues = "https://github.com/Ba7nice/visualtft-linux/issues"
+
+[project.scripts]
+visualtft-linux = "visualtft_linux.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["visualtft_linux*"]

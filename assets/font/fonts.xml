@@ -1,0 +1,17 @@
+<fonts>
+	<font id="0" type="2" name="ASCII-6*12" width="6" height="12" file="ASCII_6_12.bin" font_name="宋体" font_height="12" bold="0" italic="0"/>
+	<font id="1" type="2" name="ASCII-8*16" width="8" height="16" file="ASCII_8_16.bin" font_name="宋体" font_height="16" bold="0" italic="0"/>
+	<font id="2" type="2" name="ASCII-12*24" width="12" height="24" file="ASCII_12_24.bin" font_name="宋体" font_height="24" bold="0" italic="0"/>
+	<font id="3" type="2" name="ASCII-16*32" width="16" height="32" file="ASCII_16_32.bin" font_name="宋体" font_height="32" bold="0" italic="0"/>
+	<font id="4" type="1" name="GBK-12*12" width="12" height="12" file="GBK_12_12.bin" font_name="宋体" font_height="12" bold="0" italic="0"/>
+	<font id="5" type="1" name="GBK-16*16" width="16" height="16" file="GBK_16_16.bin" font_name="宋体" font_height="16" bold="0" italic="0"/>
+	<font id="6" type="1" name="GBK-24*24" width="24" height="24" file="GBK_24_24.bin" font_name="宋体" font_height="24" bold="0" italic="0"/>
+	<font id="7" type="0" name="GB2312-32*32" width="32" height="32" file="GB2312_32_32.bin" font_name="宋体" font_height="32" bold="0" italic="0"/>
+	<font id="8" type="2" name="ASCII-32*64" width="32" height="64" file="ASCII_32_64.bin" font_name="宋体" font_height="64" bold="0" italic="0"/>
+	<font id="9" type="0" name="GB2312-64*64" width="64" height="64" file="GB2312_64_64.bin" font_name="宋体" font_height="64" bold="0" italic="0"/>
+	<font id="10" type="0" name="GB2312-16*16" width="16" height="16" file="GB2312_16_16.bin" font_name="宋体" font_height="16" bold="0" italic="0"/>
+	<font id="11" type="2" name="ASCII-64*128" width="64" height="128" file="ASCII_64_128.bin" font_name="宋体" font_height="128" bold="0" italic="0"/>
+	<font id="12" type="2" name="ASCII-127*255" width="127" height="255" file="ASCII_127_255.bin" font_name="宋体" font_height="255" bold="0" italic="0"/>
+	<font id="30" type="9" name="UNICODE-24*24" width="24" height="24" file="UNICODE_24_24.bin" font_name="宋体" font_height="24" bold="0" italic="0"/>
+	<font id="31" type="10" name="PINYIN" width="0" height="0" file="PINYIN.bin" font_name="宋体" font_height="12" bold="0" italic="0"/>
+</fonts>
