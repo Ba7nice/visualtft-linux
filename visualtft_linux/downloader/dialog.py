@@ -58,6 +58,7 @@ class DownloadDialog(QDialog):
         lay.addWidget(self._auto_compile)
 
         tabs = QTabWidget()
+        tabs.addTab(self._build_vscreen_tab(), "烧录到虚拟屏 (PC 模拟)")
         tabs.addTab(self._build_sd_tab(), "SD卡 / U盘导出")
         tabs.addTab(self._build_serial_tab(), "物理串口下载")
         tabs.addTab(self._build_usb_tab(), "USB 高速下载")
@@ -77,6 +78,25 @@ class DownloadDialog(QDialog):
         close_btn.clicked.connect(self.close)
         btn_row.addWidget(close_btn)
         lay.addLayout(btn_row)
+
+    def _build_vscreen_tab(self) -> QWidget:
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        info = QLabel(
+            "编译工程生成 dciot_build/private（含 main.lua），并在 PC 上启动内置 Lua 5.1 VM 的\n"
+            "虚拟串口屏模拟器，同时暴露 Linux PTY 虚拟串口（默认 /tmp/visualtft_vcom0）。"
+        )
+        info.setWordWrap(True)
+        lay.addWidget(info)
+        self._vscreen_pty_edit = QLineEdit("/tmp/visualtft_vcom0")
+        form = QFormLayout()
+        form.addRow("虚拟串口软链:", self._vscreen_pty_edit)
+        lay.addLayout(form)
+        btn = QPushButton("编译并烧录到虚拟屏")
+        btn.clicked.connect(self._do_vscreen_flash)
+        lay.addWidget(btn)
+        lay.addStretch(1)
+        return w
 
     def _build_sd_tab(self) -> QWidget:
         w = QWidget()
@@ -220,6 +240,24 @@ class DownloadDialog(QDialog):
             QMessageBox.warning(self, "提示", "尚未找到 dciot_build/private，请勾选自动编译或先编译工程。")
             return None
         return dciot
+
+    def _do_vscreen_flash(self) -> None:
+        from visualtft_linux.simulator.window import SimulatorWindow
+
+        dciot = self._ensure_compiled()
+        if not dciot:
+            return
+        pty_link = self._vscreen_pty_edit.text().strip() or None
+        win = SimulatorWindow(
+            self.project,
+            parent=self.parentWidget(),
+            pty_link=pty_link,
+            compiled_private_dir=dciot / "private",
+        )
+        win.show()
+        self._vscreen_window = win
+        self._progress.setValue(100)
+        self._append_log(f"已烧录并启动虚拟屏: {dciot / 'private'} (PTY: {pty_link or '动态'})")
 
     def _do_sd_export(self) -> None:
         target = self._sd_path.text().strip() or (self._mount_combo.currentData() or "")

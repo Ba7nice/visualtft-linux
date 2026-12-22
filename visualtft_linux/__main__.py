@@ -59,7 +59,13 @@ def _run_download(args: argparse.Namespace) -> int:
     return 2
 
 
-def _run_gui(project_path: Path | None = None, simulator_only: bool = False) -> int:
+def _run_gui(
+    project_path: Path | None = None,
+    simulator_only: bool = False,
+    *,
+    compile_first: bool = False,
+    pty_link: str | None = "/tmp/visualtft_vcom0",
+) -> int:
     from PyQt6.QtWidgets import QApplication
     from visualtft_linux.ide.main_window import MainWindow
     from visualtft_linux.simulator.window import SimulatorWindow
@@ -68,10 +74,31 @@ def _run_gui(project_path: Path | None = None, simulator_only: bool = False) -> 
     app.setApplicationName("VisualTFT Linux")
     if simulator_only:
         if not project_path:
-            print("sim 模式需要指定 .tftprj 工程文件路径", file=sys.stderr)
+            print("sim/vscreen 模式需要指定 .tftprj 工程文件路径", file=sys.stderr)
             return 2
         prj = VisualTFTProject.load(project_path)
-        win = SimulatorWindow(prj)
+        private_dir: Path | None = None
+        if compile_first:
+            res = VisualTFTCompiler(prj).compile()
+            for line in res.logs:
+                print(line)
+            for w in res.warnings:
+                print(f"[WARN] {w}", file=sys.stderr)
+            for e in res.errors:
+                print(f"[ERR ] {e}", file=sys.stderr)
+            if not res.success:
+                return 1
+            private_dir = res.dciot_dir / "private"
+            print(f"[VSCREEN] 编译完成，已烧录产物到虚拟屏: {private_dir}")
+        else:
+            cand = prj.project_dir / "dciot_build" / "private"
+            if cand.exists():
+                private_dir = cand
+        win = SimulatorWindow(
+            prj,
+            pty_link=pty_link,
+            compiled_private_dir=private_dir,
+        )
         win.show()
     else:
         win = MainWindow(initial_project=project_path)
@@ -85,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     # Support direct launch: `visualtft-linux` or `visualtft-linux /path/to/foo.tftprj`
     if not argv:
         return _run_gui(None)
-    if argv[0] not in ("compile", "sim", "download", "-h", "--help"):
+    if argv[0] not in ("compile", "sim", "vscreen", "download", "-h", "--help"):
         return _run_gui(Path(argv[0]))
 
     parser = argparse.ArgumentParser(prog="visualtft-linux", description="Native Linux IDE & Toolchain for Dacai VisualTFT")
@@ -96,8 +123,15 @@ def main(argv: list[str] | None = None) -> int:
     p_comp.add_argument("--output", help="自定义 output 输出目录")
     p_comp.add_argument("--dciot", help="自定义 dciot_build 输出目录")
 
-    p_sim = sub.add_parser("sim", help="直接启动虚拟串口屏模拟器 (带 Linux PTY 虚拟串口)")
+    p_sim = sub.add_parser("sim", help="直接启动虚拟串口屏模拟器 (带 Lua 5.1 VM 与 Linux PTY)")
     p_sim.add_argument("project", help=".tftprj 工程文件路径")
+    p_sim.add_argument("--compile", action="store_true", help="启动前先重新编译工程")
+    p_sim.add_argument("--pty-link", default="/tmp/visualtft_vcom0", help="虚拟串口软链路径 (空串禁用)")
+
+    p_vscr = sub.add_parser("vscreen", help="编译并烧录到 PC 虚拟串口屏 (等同官方 VisualTFT 烧录到虚拟屏)")
+    p_vscr.add_argument("project", help=".tftprj 工程文件路径")
+    p_vscr.add_argument("--no-compile", action="store_true", help="跳过重新编译，直接加载已有 dciot_build/private")
+    p_vscr.add_argument("--pty-link", default="/tmp/visualtft_vcom0", help="虚拟串口软链路径 (空串禁用)")
 
     p_dl = sub.add_parser("download", help="编译并下载到 SD 卡 / 串口 / USB")
     p_dl.add_argument("project", help=".tftprj 工程文件路径")
@@ -111,7 +145,11 @@ def main(argv: list[str] | None = None) -> int:
     if ns.cmd == "compile":
         return _run_compile(ns)
     if ns.cmd == "sim":
-        return _run_gui(Path(ns.project), simulator_only=True)
+        link = ns.pty_link.strip() or None
+        return _run_gui(Path(ns.project), simulator_only=True, compile_first=ns.compile, pty_link=link)
+    if ns.cmd == "vscreen":
+        link = ns.pty_link.strip() or None
+        return _run_gui(Path(ns.project), simulator_only=True, compile_first=not ns.no_compile, pty_link=link)
     if ns.cmd == "download":
         return _run_download(ns)
     parser.print_help()

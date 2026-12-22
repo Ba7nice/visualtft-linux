@@ -176,6 +176,11 @@ class MainWindow(QMainWindow):
         act_sim.triggered.connect(self.launch_simulator)
         m_proj.addAction(act_sim)
 
+        act_vscreen = QAction("编译并烧录到虚拟屏", self)
+        act_vscreen.setShortcut("F6")
+        act_vscreen.triggered.connect(self.compile_and_launch_vscreen)
+        m_proj.addAction(act_vscreen)
+
         act_dl = QAction("下载 / 烧录到串口屏...", self)
         act_dl.setShortcut("F8")
         act_dl.triggered.connect(self.open_downloader)
@@ -202,7 +207,7 @@ class MainWindow(QMainWindow):
         tb = QToolBar("主工具栏", self)
         tb.setMovable(False)
         self.addToolBar(tb)
-        for act in (act_open, act_save, act_compile, act_sim, act_dl):
+        for act in (act_open, act_save, act_compile, act_vscreen, act_sim, act_dl):
             tb.addAction(act)
         tb.addSeparator()
         tb.addAction(self._act_overlay)
@@ -441,14 +446,41 @@ class MainWindow(QMainWindow):
         else:
             QMessageBox.critical(self, "编译失败", "\n".join(res.errors))
 
-    def launch_simulator(self) -> None:
+    def launch_simulator(self, compiled_private_dir: Path | None = None) -> None:
         if not self.project:
             return
         if self._sim_window is not None:
             self._sim_window.close()
-        self._sim_window = SimulatorWindow(self.project, self)
+        self._sim_window = SimulatorWindow(
+            self.project,
+            self,
+            compiled_private_dir=compiled_private_dir,
+        )
         self._sim_window.show()
         self._log("已启动虚拟串口屏模拟器 (Linux PTY: /tmp/visualtft_vcom0)")
+
+    def compile_and_launch_vscreen(self) -> None:
+        if not self.project:
+            return
+        if self._dirty:
+            self.save_project()
+        self._log("=" * 60)
+        self._log("正在编译并烧录到虚拟屏...")
+        res = VisualTFTCompiler(self.project).compile()
+        for line in res.logs:
+            self._log(line)
+        for w in res.warnings:
+            self._log(f"[WARN] {w}")
+        for e in res.errors:
+            self._log(f"[ERR ] {e}")
+        if not res.success:
+            QMessageBox.critical(self, "编译失败", "\n".join(res.errors))
+            return
+        private_dir = res.dciot_dir / "private"
+        self.statusBar().showMessage(
+            f"已烧录到虚拟屏: {res.page_count} 页 / {res.image_count} 图 / {res.control_count} 控件", 6000
+        )
+        self.launch_simulator(compiled_private_dir=private_dir)
 
     def open_downloader(self) -> None:
         if not self.project:
